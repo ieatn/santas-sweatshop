@@ -2,4 +2,4 @@
 
 Does each project work on a clean computer?
 
-- **patient-risk-scoring**: works: install, typecheck, test (2s)
+- **patient-risk-scoring**: works: install, typecheck, test (3s)
