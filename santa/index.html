@@ -22,6 +22,12 @@
   #choices button { background:#fff5df; color:#4a2b17; border:3px solid #c49a55; box-shadow:0 3px 8px #0007; }
   #choices button:hover, #choices button:focus { background:#ffe27a; }
   #order { display:none; margin:0 6px 8px; }
+  #picker { z-index:6; position:fixed; inset:0; background:#0009; display:none; align-items:center; justify-content:center; }
+  #picker > div { width:min(440px,92vw); height:min(520px,84vh); display:flex; flex-direction:column; gap:8px; background:#fff5df; color:#4a2b17; border:6px solid #c8142c; border-radius:18px; padding:14px 18px; font:16px Georgia,serif; }
+  #picker h3, #picker p { margin:0; } #picker p { font-size:13px; }
+  #find { flex:none; }
+  #list { flex:1; overflow:auto; } #list label { display:flex; gap:10px; align-items:center; padding:5px 2px; cursor:pointer; } #list label[hidden] { display:none; } #list input { flex:none; width:18px; height:18px; }
+  #picker footer { display:flex; justify-content:space-between; } #go:disabled { opacity:.5; }
   #arcade { z-index:5; position:fixed; inset:0; background:#000d; display:none; flex-direction:column; align-items:center; justify-content:center; gap:10px; }
   #arcade iframe { width:min(720px,94vw); height:min(520px,76vh); border:8px solid #c8142c; border-radius:14px; background:#fff; }
   #pc { z-index:3; position:fixed; inset:0; background:#000b; display:none; align-items:center; justify-content:center; }
@@ -49,6 +55,7 @@
   <div id="speech" aria-live="polite"><span id="said"></span></div>
   <span id="next">&#9660;</span>
 </div>
+<div id="picker"><div><h3>Which projects?</h3><input id="find" placeholder="Search" aria-label="Search projects" autocomplete="off"><div id="list"></div><p>Results go in your public CHECKUP.md, now and every Monday.</p><footer><button id="cancel">Cancel</button><button id="go"></button></footer></div></div>
 <div id="pc"><div id="crt"><header><span id="pcname"></span><button id="pcclose" aria-label="Close computer">&#10005;</button></header><div id="bar"><i></i></div><div id="work"></div><div id="memo"></div></div></div>
 <button id="mute" aria-label="Sound">&#128266;</button>
 <div id="arcade"><iframe id="game" sandbox="allow-scripts" title="Your game"></iframe><button id="close">Back to the workshop</button></div>
@@ -331,9 +338,41 @@ fetch('/note').then(r => r.ok ? r.json() : null).then(n => note = n).catch(() =>
 function startTalk() {
   talking = true; keys.clear(); you.visible = false; $('talk').style.display = 'block';
   you.rotation.y = Math.PI;
-  speak(note ? note.said : 'The elves have not done their morning round yet. Lazy.', [['Thanks, Santa!', endTalk]]);
+  if (checking) return speak('Shh. The elves are still inspecting.', [['OK', endTalk]]);
+  verdict();
 }
-function endTalk() { if (!talking) return; talking = false; clearInterval(typing); typing = null; you.visible = true; $('talk').style.display = 'none'; }
+let checking = false;
+const verdict = () => speak(note ? note.said : 'The elves have not inspected anything yet. Lazy.', [['Pick projects', pickProjects], ['Thanks, Santa!', endTalk]]);
+async function pickProjects() {
+  speak('Which toys shall the elves try to break?');
+  const list = await fetch('/projects').then(r => r.ok ? r.json() : null).catch(() => null);
+  if (!list) return speak('GitHub is not answering. Typical.', [['OK', endTalk]]);
+  if (!talking) return;
+  const chosen = new Set(list.picked.filter(n => list.projects.includes(n)));
+  const count = () => { $('go').textContent = chosen.size ? 'Check these ' + chosen.size : 'Pick up to 5'; $('go').disabled = !chosen.size; };
+  const rows = list.projects.map(name => {
+    const row = document.createElement('label'), box = document.createElement('input');
+    box.type = 'checkbox'; box.checked = chosen.has(name);
+    box.onchange = () => { if (box.checked && chosen.size >= 5) box.checked = false; else chosen[box.checked ? 'add' : 'delete'](name); count(); };
+    row.append(box, name); return row;
+  });
+  $('list').replaceChildren(...rows); $('find').value = '';
+  $('find').oninput = () => rows.forEach(r => r.hidden = !r.textContent.toLowerCase().includes($('find').value.toLowerCase()));
+  $('cancel').onclick = () => { $('picker').style.display = 'none'; verdict(); };
+  $('go').onclick = async () => {
+    $('picker').style.display = 'none'; checking = true; speak('ELVES! Inspect them. Do not read the instructions.');
+    const sent = await fetch('/picks', { method:'POST', body:JSON.stringify({ names:[...chosen] }) }).then(r => r.ok).catch(() => false);
+    while (sent) {
+      await new Promise(r => setTimeout(r, 2000));
+      const s = await fetch('/status').then(r => r.json()).catch(() => null);
+      if (s && !s.checking) break;
+    }
+    note = await fetch('/note').then(r => r.ok ? r.json() : note).catch(() => note); checking = false;
+    if (talking) sent ? verdict() : speak('The elves refused. Try again.', [['OK', endTalk]]);
+  };
+  count(); $('picker').style.display = 'flex';
+}
+function endTalk() { if (!talking) return; $('picker').style.display = 'none'; talking = false; clearInterval(typing); typing = null; you.visible = true; $('talk').style.display = 'none'; }
 const greet = () => speak('HO HO HO! A customer! Welcome to my completely legal workshop. What can Santa do for you?', [
   ['I want a game!', wantGame],
   ['How are the elves?', () => speak('Thriving! Glowing! Mostly from the monitors. Why, has one of them been talking?', [['They look miserable', () => speak('That is just their festive resting face. They LOVE it in there. The door is only open for the smell.', null, greet)], ['Do they ever sleep?', () => speak('Constantly! It is a huge problem. If you catch one napping, give him a friendly tap. A firm one.', null, greet)]])],

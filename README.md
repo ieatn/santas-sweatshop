@@ -8,7 +8,7 @@ It follows fixed rules and uses no AI model. It was built with Claude Code.
 
 ## What it does not do
 
-It runs standard Node and Python commands; it does not read your README, fix anything, or check that an app opens. It checks your three most recently updated public projects. It installs and runs their code on a Sprite that can reach your GitHub connector, so only point it at code you trust.
+It runs standard Node and Python commands; it does not read your README, fix anything, or check that an app opens. You pick up to five projects by talking to Santa (until you do, it takes your three most recently updated public ones). It installs and runs their code on a Sprite that can reach your GitHub connector, so only point it at code you trust.
 
 ## Run it on a Sprite
 

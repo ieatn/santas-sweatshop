@@ -6,3 +6,5 @@ morning/config.json
 morning/note.json
 __pycache__/
 checker/report.md
+checker/picks.json
+__pycache__/

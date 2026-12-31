@@ -18,9 +18,25 @@ def github(path, body=None):
         return json.load(response)
 
 
+PICKS = HERE / 'picks.json'   # chosen by talking to Santa
+
+
+def mine():
+    """Your own public projects, newest first. Private ones are never listed: the report is public."""
+    repos = github('/user/repos?visibility=public&affiliation=owner&sort=pushed&per_page=100')
+    return [r for r in repos if not (r['private'] or r['fork'] or r['name'].startswith('santas-sweatshop'))]
+
+
+def picked():
+    try:
+        return json.loads(PICKS.read_text())
+    except (OSError, ValueError):
+        return []
+
+
 def projects():
-    repos = github('/user/repos?visibility=public&affiliation=owner&sort=pushed&per_page=10')
-    return [r for r in repos if not (r['private'] or r['fork'] or r['name'].startswith('santas-sweatshop'))][:3]
+    repos, names = mine(), picked()
+    return [r for r in repos if r['name'] in names] or repos[:3]
 
 
 def steps(folder):
@@ -63,36 +79,41 @@ def check(repo):
         return 'works: ' + ', '.join(done) if done else 'nothing to run', []
 
 
-lines = [f"# Setup check, {datetime.now().strftime('%d %B')}", '', 'Does each project work on a clean computer?', '']
-public, results = list(lines), []
-for repo in projects():
-    start = time.time()
-    try:
-        result, detail = check(repo)
-    except Exception as e:  # one odd project must not stop the others
-        result, detail = 'could not be checked', [str(e)[:600]]
-    line = f"- **{repo['name']}**: {result} ({time.time() - start:.0f}s)"
-    results.append((repo['name'], result))
-    public.append(line)
-    lines += [line, *(['', '```', *detail, '```', ''] if detail else [])]
-report = '\n'.join(lines) + '\n'
-(HERE / 'report.md').write_text(report)
-print(report)
+def main():
+    lines = [f"# Setup check, {datetime.now().strftime('%d %B')}", '', 'Does each project work on a clean computer?', '']
+    public, results = list(lines), []
+    for repo in projects():
+        start = time.time()
+        try:
+            result, detail = check(repo)
+        except Exception as e:  # one odd project must not stop the others
+            result, detail = 'could not be checked', [str(e)[:600]]
+        line = f"- **{repo['name']}**: {result} ({time.time() - start:.0f}s)"
+        results.append((repo['name'], result))
+        public.append(line)
+        lines += [line, *(['', '```', *detail, '```', ''] if detail else [])]
+    report = '\n'.join(lines) + '\n'
+    (HERE / 'report.md').write_text(report)
+    print(report)
 
-# what Santa reads out
-good = [n for n, r in results if r.startswith('works')]
-bad = [n for n, r in results if r.startswith(('broke', 'could not'))]
-empty = [n for n, r in results if r.startswith('nothing')]
-said = 'Toy inspection! ' + (f'BROKEN: {", ".join(bad)}. ' if bad else '') + f'{len(good)} of {len(results)} toys work.' + (f' Nothing in the box: {", ".join(empty)}.' if empty else '')
-(HERE.parent / 'morning' / 'note.json').write_text(json.dumps({'day': datetime.now().strftime('%Y-%m-%d %H:%M'), 'said': said}))
+    # what Santa reads out
+    good = [n for n, r in results if r.startswith('works')]
+    bad = [n for n, r in results if r.startswith(('broke', 'could not'))]
+    empty = [n for n, r in results if r.startswith('nothing')]
+    said = 'Toy inspection! ' + (f'BROKEN: {", ".join(bad)}. ' if bad else '') + f'{len(good)} of {len(results)} ' + ('toy works.' if len(results) == 1 else 'toys work.') + (f' Nothing in the box: {", ".join(empty)}.' if empty else '')
+    (HERE.parent / 'morning' / 'note.json').write_text(json.dumps({'day': datetime.now().strftime('%Y-%m-%d %H:%M'), 'said': said}))
 
-if '--practice' not in sys.argv:
-    path = f"/repos/{config['repo']}/contents/CHECKUP.md"
-    body = {'message': 'Setup check', 'content': base64.b64encode(('\n'.join(public) + '\n').encode()).decode()}
-    try:
-        body['sha'] = github(path)['sha']
-    except urllib.error.HTTPError as e:
-        if e.code != 404:
-            raise
-    github(path, body)
-    print('written to GitHub')
+    if '--practice' not in sys.argv:
+        path = f"/repos/{config['repo']}/contents/CHECKUP.md"
+        body = {'message': 'Setup check', 'content': base64.b64encode(('\n'.join(public) + '\n').encode()).decode()}
+        try:
+            body['sha'] = github(path)['sha']
+        except urllib.error.HTTPError as e:
+            if e.code != 404:
+                raise
+        github(path, body)
+        print('written to GitHub')
+
+
+if __name__ == '__main__':
+    main()
