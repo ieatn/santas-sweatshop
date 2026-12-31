@@ -5,7 +5,7 @@ export function start() {
   if (ctx) return ctx.resume();
   ctx = new AudioContext();
   out = ctx.createGain(); out.gain.value = muted ? 0 : 0.7; out.connect(ctx.destination);
-  music = ctx.createGain(); music.gain.value = 0.35; music.connect(out);
+  music = ctx.createGain(); music.gain.value = 0.2; music.connect(out);
   next = ctx.currentTime + 0.1;
   setInterval(schedule, 80);
 }

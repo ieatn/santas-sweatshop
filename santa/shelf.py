@@ -40,8 +40,19 @@ def index_page():
         rows.append(f'<li><a href="{html.escape(g["game"])}">{html.escape(g["wish"])}</a></li>')
     return ('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
             "<title>Santa's shelf</title><style>body{font:20px Georgia,serif;background:#4a0f16;color:#fff5df;max-width:600px;margin:40px auto;padding:0 20px}"
-            "a{color:#ffd35a}li{margin:12px 0}</style><h1>Santa's shelf</h1><p>Made by three elves who would like to go home.</p><ul>"
+            "a{color:#ffd35a}li{margin:12px 0}</style><h1>Santa's shelf</h1><p>Made by three elves who would like to go home.</p><p><a href=workshop/>Walk into the workshop</a></p><ul>"
             + ''.join(rows) + '</ul>')
+
+
+def visitor_status():
+    """What the public walk-around copy shows: the finished games, and the newest one wrapped up."""
+    records = []
+    for path in sorted(glob.glob(os.path.join(HERE, 'games', '*.json')), reverse=True)[:6]:
+        with open(path) as f:
+            g = json.load(f)
+        records.append({**g, 'game': '../' + g['game'], 'saved': 'saved to GitHub'})
+    latest = records[0]['game'] if records else None
+    return json.dumps({'state': 'done' if latest else 'idle', 'wish': '', 'progress': 0, 'game': latest, 'latest': latest, 'shelf': records})
 
 
 def save(name):
@@ -53,6 +64,7 @@ def save(name):
         with open(os.path.join(HERE, 'games', name)) as f:
             put(cfg, 'games/' + name, f.read(), 'A new present from the elves')
         put(cfg, 'index.html', index_page(), "Update Santa's shelf")
+        put(cfg, 'workshop/status.json', visitor_status(), 'Stock the workshop')
         return 'saved to GitHub'
     except urllib.error.HTTPError as e:
         return f'GitHub said no ({e.code})'

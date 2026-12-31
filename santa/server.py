@@ -15,6 +15,7 @@ SYSTEM = """You write tiny browser games. Reply with one complete HTML file and 
 Rules: under 200 lines; all code inline; no external files, links, network calls or storage;
 draw on a canvas that fills the window; playable with both arrow keys/space and mouse or touch;
 show the score and a one-line how-to on screen; restart on click after losing.
+Never let the title, score and how-to overlap each other.
 Use original characters and names, never ones from existing games or films.
 Give the game a short, funny title of two to four words with some personality, like a tiny story
 (never a plain description such as "Gift Stacker"). Show the title on screen and in <title>."""

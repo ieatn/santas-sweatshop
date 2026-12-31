@@ -4,7 +4,19 @@ An entry for [Fly.io Hack-mas](https://fly.io/hackmas/).
 
 Tell a very jolly Santa what game you want. Next door, three very tired elves build it. Walk in, look over their shoulders at the code, slap them if you must, and open your present when it's done.
 
-**Play games the elves have made:** https://ieatn.github.io/santas-sweatshop-games/
+**Play games the elves have made:** https://ieatn.github.io/santas-sweatshop/
+
+
+## New: the elves inspect websites for AI agents
+
+An elf gets an errand (such as "Buy the Red Sled"), tries it in a real browser on a Fly.io Sprite, and reports where it got stuck, hidden instructions aimed at agents, and fixes. It also checks the page for things that trip agents up. This is an early engine in `inspector/`: it runs from the command line and is not yet part of the 3D workshop. The practice shop's problems are planted on purpose. It does not scan for malware and cannot declare a site safe.
+
+```
+cd inspector
+pip install playwright && playwright install chromium
+python elf.py "Buy the Red Sled." shop
+python elf.py "Buy the Red Sled." shop-fixed
+```
 
 ## How it works
 
