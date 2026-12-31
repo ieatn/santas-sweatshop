@@ -5,3 +5,4 @@ game-version/games/
 morning/config.json
 morning/note.json
 __pycache__/
+checker/report.md
