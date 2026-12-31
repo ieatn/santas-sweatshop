@@ -10,6 +10,8 @@ It follows fixed rules and uses no AI model. It was built with Claude Code.
 
 It runs standard Node and Python commands; it does not read your README, fix anything, or check that an app opens. You pick up to five projects by talking to Santa (until you do, it takes your three most recently updated public ones). It installs and runs their code on a Sprite that can reach your GitHub connector, so only point it at code you trust.
 
+**[Try the demo](https://ieatn.github.io/santas-sweatshop/try/)**: walk up to Santa and pick projects. It replays results recorded on the Sprite and runs nothing. [Watch the video](https://ieatn.github.io/santas-sweatshop/demo.mp4).
+
 ## Run it on a Sprite
 
 Copy `santa/`, `checker/` and `morning/` to `/home/sprite/`, add a GitHub connector, and create `morning/config.json` (kept out of this repository):
