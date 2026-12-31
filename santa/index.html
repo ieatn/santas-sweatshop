@@ -326,13 +326,12 @@ function finish() {
 }
 function advance() { if (typing) finish(); else if (!options) (after || endTalk)(); }
 $('speech').onclick = advance; $('next').onclick = advance;
+let note = null;  // this morning's note: the only thing Santa does
+fetch('/note').then(r => r.ok ? r.json() : null).then(n => note = n).catch(() => {});
 function startTalk() {
   talking = true; keys.clear(); you.visible = false; $('talk').style.display = 'block';
   you.rotation.y = Math.PI;
-  if (PUBLIC) return askGame();
-  if (job.state === 'building') return speak('Ho ho! The elves are ' + (job.progress||1) + '% done with your toy. Next door. Go on. Encourage them. Physically.');
-  if (job.state === 'done' && giftNew) return speak('DELIVERY! Your present is right over there. Wrapped with love and unpaid overtime!');
-  askGame();
+  speak(note ? note.said : 'The elves have not done their morning round yet. Lazy.', [['Thanks, Santa!', endTalk]]);
 }
 function endTalk() { if (!talking) return; talking = false; clearInterval(typing); typing = null; you.visible = true; $('talk').style.display = 'none'; }
 const greet = () => speak('HO HO HO! A customer! Welcome to my completely legal workshop. What can Santa do for you?', [
@@ -395,22 +394,7 @@ function drawPC() {
   $('memo').textContent = d.inbox;
   const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className:cls, textContent:text });
   const swatches = cols => { const row = el('div','',''); for (const col of cols) { const sw = el('span','sw',''); sw.style.background = col; row.appendChild(sw); } return row; };
-  const top = [el('div','state '+status.toLowerCase(), status + (b ? ' \u00b7 ' + job.progress + '%' : ''))];
-  top.push(el('div','task', b ? 'Task: ' + ['writing the code','painting','reading through the code'][i] + ' for \u201c' + job.wish + '\u201d' : job.state === 'failed' ? 'The last order broke. Ask Santa again.' : 'No task. Waiting for Santa to take an order.'));
-  if (b) {
-    if (i === 0) top.push(el('pre','live', (job.tail || 'Thinking very hard\u2026').slice(-700)), el('div','dim', (job.lines||0) + ' lines so far'));
-    if (i === 1) top.push(job.colors?.length ? swatches(job.colors) : el('div','dim','Choosing between red and also red\u2026'));
-    if (i === 2) top.push(el('pre','live', job.parts?.length ? job.parts.map(p => 'reading ' + p + '()').join('\n') : 'Waiting for something to read\u2026'));
-  }
-  top.push(el('div','head','FINISHED WORK (' + shelf.length + ')'));
-  if (!shelf.length) top.push(el('div','dim','Nothing yet.'));
-  for (const g of shelf) {
-    const row = el('div','done','');
-    const note = [g.lines + ' lines of code', g.colors.length + ' colours', g.parts.length ? 'read: ' + g.parts.join(', ') : 'read through'][i];
-    const txt = el('div','',''); txt.append(el('b','', g.wish), el('div','dim', g.made + ' \u00b7 ' + g.seconds + 's \u00b7 ' + note + (g.saved ? ' \u00b7 ' + g.saved : ''))); if (i === 1) txt.append(swatches(g.colors));
-    const play = el('button','','Play'); play.onclick = () => { closePC(); $('game').src = g.game; $('arcade').style.display = 'flex'; };
-    row.append(txt, play); top.push(row);
-  }
+  const top = [el('div','state '+status.toLowerCase(), status), el('div','task', note ? note.said : 'No note yet.'), el('div','dim', 'He wrote it at dawn. He was not thanked.')];
   const w = $('work'), key = JSON.stringify([i, job.state, job.progress, job.lines, job.colors, job.parts, shelf.length]);
   if (w.dataset.key !== key) { w.dataset.key = key; w.replaceChildren(...top); }
 }
@@ -446,7 +430,7 @@ function drawScreen(e, i) {
   if (job.state === 'building') {
     k.fillText('WORKING', 16, 34); k.fillText(job.progress+'%', 190, 34); k.fillText(part, 16, 82);
     k.strokeStyle='#8dffb0'; k.strokeRect(16,96,224,22); k.fillRect(19,99,218*job.progress/100,16);
-  } else { k.fillStyle = '#b9c4bd'; k.font = 'bold 40px monospace'; k.fillText('IDLE', 16, 56); k.font = 'bold 20px monospace'; k.fillText('finished: ' + (job.shelf?.length || 0), 16, 100); }
+  } else { k.fillStyle = '#b9c4bd'; k.font = 'bold 40px monospace'; k.fillText('IDLE', 16, 56); k.font = 'bold 20px monospace'; k.fillText('note sent', 16, 100); }
   k.font = 'bold 15px monospace'; k.fillStyle = '#ffe27a'; k.fillText('[ click to see ]', 60, 153);
   e.tex.needsUpdate = true;
 }
